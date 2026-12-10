@@ -2,7 +2,7 @@
 layout: post
 title: "NemesIIS (CVE-2026-142748): Find, Patch and Hunt with PowerShell"
 short_title: "NemesIIS Response Scripts"
-date: 2026-12-10 08:00:00 -0000
+date: 2026-12-10 06:00:00 -0000
 categories: [PowerShell, Security]
 tags: [PowerShell, IIS, ASP.NET, CVE-2026-142748, ConnectWise Automate, MSP]
 author: Chris Taylor
