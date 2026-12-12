@@ -18,9 +18,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      indexnow_urls: ${{ steps.recent-urls.outputs.urls }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+        with:
+          fetch-depth: 0  # jekyll-last-modified-at reads git history for real modified dates
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@d5126b9b3579e429dd52e51e68624dda2e05be25 # v1.267.0
@@ -62,6 +66,26 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      # IndexNow asks for changed URLs only, not the whole site on every deploy.
+      # Read the sitemap we just built and keep URLs modified in the last 3 days, plus the home and blog index.
+      - name: Collect recently changed URLs for IndexNow
+        id: recent-urls
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime, json, re
+          sitemap = open("_site/sitemap.xml", encoding="utf-8").read()
+          cutoff = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)
+          urls = ["https://christaylor.codes/", "https://christaylor.codes/blog/"]
+          for entry in re.findall(r"<url>(.*?)</url>", sitemap, re.S):
+              location = re.search(r"<loc>(.*?)</loc>", entry)
+              modified = re.search(r"<lastmod>(.*?)</lastmod>", entry)
+              if location and modified and datetime.datetime.fromisoformat(modified.group(1)) >= cutoff:
+                  if location.group(1) not in urls:
+                      urls.append(location.group(1))
+          print("urls=" + json.dumps(urls))
+          PY
+          cat "$GITHUB_OUTPUT"
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
 
@@ -90,3 +114,28 @@ jobs:
 
       - name: Verify cache purge
         run: echo "✅ Cloudflare cache purged successfully for christaylor.codes"
+
+  # Push changed URLs to IndexNow (Bing, Yandex, Naver, Seznam; Bing also feeds DuckDuckGo, Copilot and ChatGPT search).
+  # Google does not support IndexNow; it discovers pages from sitemap.xml and feed.xml in Search Console.
+  # The key file at the site root proves ownership; the key is public by design.
+  notify-indexnow:
+    runs-on: ubuntu-latest
+    needs: [build, purge-cloudflare-cache]
+    continue-on-error: true  # a notification failure must never fail a deploy
+    steps:
+      - name: Submit URLs to IndexNow
+        env:
+          INDEXNOW_URLS: ${{ needs.build.outputs.indexnow_urls }}
+        run: |
+          INDEXNOW_KEY=b6bfb38b34f1a4c4c4f6e7ba52b90819
+          PAYLOAD=$(jq -n --arg key "$INDEXNOW_KEY" --argjson urls "$INDEXNOW_URLS" '{
+            host: "christaylor.codes",
+            key: $key,
+            keyLocation: ("https://christaylor.codes/" + $key + ".txt"),
+            urlList: $urls
+          }')
+          echo "Submitting:"; echo "$PAYLOAD" | jq '.urlList'
+          STATUS=$(curl -sS -o response.txt -w '%{http_code}' -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" --data "$PAYLOAD")
+          echo "IndexNow HTTP $STATUS"; cat response.txt
+          case "$STATUS" in 200|202) echo "✅ IndexNow accepted" ;; *) echo "❌ IndexNow rejected"; exit 1 ;; esac

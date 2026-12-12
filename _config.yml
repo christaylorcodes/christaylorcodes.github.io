@@ -29,6 +29,7 @@ logo: /assets/images/profile-photo.webp
 author:
   name: Chris Taylor
   email: ctaylor@christaylor.codes
+  twitter: christaylorAI
 
 # Twitter card settings
 twitter:
@@ -67,6 +68,7 @@ plugins:
   - jekyll-seo-tag
   - jekyll-sitemap
   - jekyll-paginate
+  - jekyll-last-modified-at  # real modified dates for sitemap lastmod + dateModified (needs full git history)
 
 # Pagination settings
 paginate: 6  # Number of posts per page
@@ -98,3 +100,12 @@ exclude:
   - prototypes/
   - docs/
   - nul
+
+# Front matter defaults
+# Default social sharing image for og:image / twitter:image (1200x630).
+# Any page or post can override with its own `image:`.
+defaults:
+  - scope:
+      path: ""
+    values:
+      image: /assets/images/social-card.png

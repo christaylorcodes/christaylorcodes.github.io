@@ -1,0 +1,7 @@
+# Author lookup for jekyll-seo-tag.
+# Posts set `author: Chris Taylor`; seo-tag resolves that string here.
+# Without this entry it uses the name itself as the Twitter handle ("@Chris Taylor").
+Chris Taylor:
+  name: Chris Taylor
+  twitter: christaylorAI
+  url: https://christaylor.codes/about/

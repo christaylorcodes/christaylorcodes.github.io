@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>{% if page.title %}{{ page.title }} | {% endif %}{{ site.title }}</title>
-    {%- comment -%} Project pages carry a multi-paragraph markdown description; prefer the card-length short_description for search snippets {%- endcomment -%}
-    <meta name="description" content="{{ page.short_description | default: page.description | default: site.description | markdownify | strip_html | normalize_whitespace | truncate: 160 | escape }}">
+    {%- comment -%} Project pages carry a multi-paragraph markdown description; prefer the card-length short_description for search snippets.
+        Everywhere else jekyll-seo-tag emits the description, so only add ours when short_description exists (avoids duplicate tags). {%- endcomment -%}
+    {%- if page.short_description %}
+    <meta name="description" content="{{ page.short_description | markdownify | strip_html | normalize_whitespace | truncate: 160 | escape }}">
+    {%- endif %}
 
     <!-- SEO, Open Graph, and Twitter Cards -->
     <!-- The jekyll-seo-tag plugin generates comprehensive meta tags including:
