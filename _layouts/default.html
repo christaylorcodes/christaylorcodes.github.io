@@ -64,9 +64,10 @@
     <!-- Critical CSS - Inlined for immediate above-the-fold rendering -->
     {% include critical-css.html %}
 
-    <!-- Oceanic Theme Stylesheet - Deferred to prevent render blocking -->
-    <link rel="preload" href="{{ '/assets/css/styles.css' | relative_url }}" as="style" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript><link rel="stylesheet" href="{{ '/assets/css/styles.css' | relative_url }}"></noscript>
+    <!-- Oceanic Theme Stylesheet - render-blocking on purpose.
+         Loading it async let pages paint with only the critical CSS, then reflow when the full sheet arrived
+         (Lighthouse mobile CLS 0.8-0.98 on about/blog/contact). It's same-origin and ~60KB, so blocking costs little FCP. -->
+    <link rel="stylesheet" href="{{ '/assets/css/styles.css' | relative_url }}">
 
     <!-- Analytics -->
     {% include cookie-consent.html %}
